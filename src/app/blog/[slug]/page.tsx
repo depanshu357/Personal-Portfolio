@@ -5,7 +5,6 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import { getAllSlugs, getPostBySlug, formatDate } from "@/lib/blog";
-import BlogCover from "@/components/BlogCover";
 import { mdxComponents } from "@/components/MDXComponents";
 
 type Params = { slug: string };
@@ -36,7 +35,7 @@ export default async function BlogPost({
   if (!post) notFound();
 
   return (
-    <article className="max-w-3xl mx-auto break-words">
+    <article className="max-w-3xl mx-auto">
       <Link
         href="/blog"
         className="inline-flex items-center gap-2 text-label-caps font-bold tracking-[0.1em] text-on-surface-variant hover:text-primary uppercase mb-12 transition-colors"
@@ -77,9 +76,6 @@ export default async function BlogPost({
             ))}
           </div>
         )}
-        <div className="mt-10 aspect-[16/9] overflow-hidden rounded-lg border border-outline-variant/30 bg-surface-container-low">
-          <BlogCover src={post.meta.cover} title={post.meta.title} />
-        </div>
       </header>
 
       <hr className="my-12 border-outline-variant/40" />

@@ -48,14 +48,6 @@ export default function Footer() {
               LinkedIn
             </a>
             <a
-              href={SITE.socials.twitter}
-              target="_blank"
-              rel="noreferrer"
-              className="font-serif text-sm tracking-wide text-ink/60 hover:text-ink transition-colors"
-            >
-              X/Twitter
-            </a>
-            <a
               href={`mailto:${SITE.email}`}
               className="font-serif text-sm tracking-wide text-ink/60 hover:text-ink transition-colors"
             >

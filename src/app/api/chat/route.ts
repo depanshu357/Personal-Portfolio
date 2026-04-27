@@ -1,23 +1,29 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { buildSystemPrompt } from "@/lib/chatbot-context";
+
 export const runtime = "nodejs";
 
-const LOCAL_AI_CHAT_URL =
-  process.env.LOCAL_AI_CHAT_URL ?? "http://127.0.0.1:4000/chat/stream";
+// Build the system prompt once per server process — its content depends only
+// on files on disk (SITE, ROLES, PROJECTS, MDX posts), so the bytes are stable
+// across requests. Stable bytes = Anthropic prompt cache hits.
+const SYSTEM_PROMPT = buildSystemPrompt();
 
 type IncomingMessage = {
   role: "user" | "assistant";
   content: string;
 };
 
-type LocalAiStreamPayload = {
-  message: string;
-};
-
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
-const CHAT_UNAVAILABLE_MESSAGE =
-  "Sorry, the chat assistant is unavailable right now. Please try again in a moment.";
 
 export async function POST(req: Request) {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return Response.json(
+      { error: "Server is missing ANTHROPIC_API_KEY." },
+      { status: 500 }
+    );
+  }
+
   let body: { messages?: IncomingMessage[] };
   try {
     body = await req.json();
@@ -27,10 +33,7 @@ export async function POST(req: Request) {
 
   const incoming = Array.isArray(body.messages) ? body.messages : [];
   if (incoming.length === 0) {
-    return Response.json(
-      { error: "messages must be non-empty." },
-      { status: 400 }
-    );
+    return Response.json({ error: "messages must be non-empty." }, { status: 400 });
   }
 
   // Trim to last N turns and clamp message size — defensive against runaway
@@ -55,51 +58,52 @@ export async function POST(req: Request) {
     );
   }
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(LOCAL_AI_CHAT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildLocalAiStreamPayload(messages)),
-      signal: req.signal,
-    });
-  } catch {
-    return Response.json(
-      { error: CHAT_UNAVAILABLE_MESSAGE },
-      { status: 502 }
-    );
-  }
+  const client = new Anthropic();
 
-  if (!upstream.ok) {
-    await upstream.body?.cancel().catch(() => undefined);
-    return Response.json(
-      { error: CHAT_UNAVAILABLE_MESSAGE },
-      { status: 502 }
-    );
-  }
+  const upstream = client.messages.stream({
+    model: "claude-opus-4-7",
+    max_tokens: 1024,
+    // Cache the portfolio context — it's identical across every chat request,
+    // so after the first call subsequent ones read from cache at ~10% cost.
+    system: [
+      {
+        type: "text",
+        text: SYSTEM_PROMPT,
+        cache_control: { type: "ephemeral" },
+      },
+    ],
+    messages,
+  });
 
-  if (!upstream.body) {
-    return Response.json(
-      { error: CHAT_UNAVAILABLE_MESSAGE },
-      { status: 502 }
-    );
-  }
+  const encoder = new TextEncoder();
 
-  return new Response(upstream.body, {
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        upstream.on("text", (delta: string) => {
+          controller.enqueue(encoder.encode(delta));
+        });
+        await upstream.finalMessage();
+        controller.close();
+      } catch (err) {
+        const message =
+          err instanceof Anthropic.APIError
+            ? `[error: ${err.status ?? "unknown"} — ${err.message}]`
+            : "[error: failed to reach the model]";
+        controller.enqueue(encoder.encode(`\n\n${message}`));
+        controller.close();
+      }
+    },
+    cancel() {
+      upstream.abort();
+    },
+  });
+
+  return new Response(stream, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Accel-Buffering": "no",
     },
   });
-}
-
-function buildLocalAiStreamPayload(
-  messages: IncomingMessage[]
-): LocalAiStreamPayload {
-  const latest = messages[messages.length - 1];
-
-  return {
-    message: latest.content,
-  };
 }

@@ -51,25 +51,6 @@ export default function RootLayout({
         </main>
         <Footer />
         <Chatbot />
-        {/* Page-view tracking for self-hosted analytics */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  fetch('/api/analytics/track', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      page: location.pathname,
-                      referrer: document.referrer || null,
-                    }),
-                  });
-                } catch (_) {}
-              })();
-            `,
-          }}
-        />
       </body>
     </html>
   );

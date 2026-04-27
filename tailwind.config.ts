@@ -90,16 +90,13 @@ const config: Config = {
           "0.75rem",
           { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "700" },
         ],
-        h3: [
-          "clamp(1.5rem, 2.5vw, 2rem)",
-          { lineHeight: "1.3", fontWeight: "500" },
-        ],
+        h3: ["2rem", { lineHeight: "1.3", fontWeight: "500" }],
         h2: [
-          "clamp(1.75rem, 4vw, 2.75rem)",
+          "2.75rem",
           { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "500" },
         ],
         h1: [
-          "clamp(2.25rem, 5.5vw, 4rem)",
+          "4rem",
           { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "600" },
         ],
       },
