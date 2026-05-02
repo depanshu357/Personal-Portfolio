@@ -7,13 +7,13 @@ Personal portfolio site for a software engineer. Next.js (App Router) + TypeScri
 ```bash
 npm install
 cp .env.example .env.local
-# edit .env.local — paste your Anthropic API key
+# optional: edit .env.local if your local AI chat endpoint is different
 npm run dev
 ```
 
 Visit http://localhost:3000.
 
-The site itself runs without an API key — only the floating "Ask me" chatbot needs `ANTHROPIC_API_KEY`. If you don't set it, the chatbot returns a polite error; everything else works.
+The site itself runs without an API key. The floating "Ask me" chatbot calls a local AI streaming service at `http://127.0.0.1:4000/chat/stream` by default; set `LOCAL_AI_CHAT_URL` if your endpoint is different.
 
 ## Tasks you'll want to do first
 
@@ -61,10 +61,16 @@ Save the file, refresh `/blog` — the new post is live. `npm run build` will pr
 - Tailwind CSS v3 with the Atelier Canvas design tokens (see `tailwind.config.ts` and `Design.md`)
 - `next-mdx-remote` + `gray-matter` + `reading-time` for blog content
 - GSAP for entrance animations and scroll reveals
-- `@anthropic-ai/sdk` for the chatbot (Claude Opus 4.7, streamed via the `/api/chat` route handler with prompt caching of the portfolio context)
+- Local AI service integration for the chatbot via the `/api/chat` route handler
 - Newsreader (serif) + Manrope (sans) via `next/font/google`
 - Material Symbols Outlined for icons
 
-## Chatbot — model & cost
+## Chatbot — local AI
 
-The chatbot uses `claude-opus-4-7` by default. For a public portfolio expecting non-trivial traffic, you may prefer the cheaper/faster `claude-haiku-4-5` — change the `model` field in `src/app/api/chat/route.ts`. The system prompt (your bio + experience + projects + post list) is sent once and cached on Anthropic's side, so subsequent messages in a conversation only pay for the new turns.
+The chatbot route streams a JSON payload to the local service:
+
+```json
+{ "context": "...", "message": "..." }
+```
+
+`src/app/api/chat/route.ts` includes the portfolio prompt and recent conversation history in `context`, sends the visitor's latest question in `message`, and pipes the streaming text response back to the browser.

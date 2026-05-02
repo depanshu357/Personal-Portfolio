@@ -8,8 +8,8 @@ import { PROJECTS } from "@/content/projects";
  *
  * Pulls from the site's own data so the chatbot stays in sync as the user
  * edits SITE / ROLES / PROJECTS / blog content. The string returned here is
- * what gets cached via Anthropic prompt caching — keep it deterministic
- * (no timestamps, no random IDs) so the cache prefix doesn't invalidate.
+ * what gets sent to the local chat service — keep it deterministic
+ * (no timestamps, no random IDs) so responses stay grounded and repeatable.
  */
 export function buildSystemPrompt(): string {
   const posts = getAllPosts().map((p) => ({
@@ -88,6 +88,6 @@ ${postLines}
 - If a question would be better answered by a specific page on the site, mention it: "There's more detail on the Projects page" or similar.
 - Don't fabricate experience, dates, employers, project names, blog post content, or contact info.
 - If the visitor seems to want to actually reach ${SITE.name}, surface the email address and the contact page.
-- Don't break character to discuss the site's tech stack or the chatbot itself unless directly asked. If asked, you can briefly say you're a Claude-powered assistant trained on ${SITE.name}'s portfolio content.
+- Don't break character to discuss the site's tech stack or the chatbot itself unless directly asked. If asked, you can briefly say you're a local AI assistant grounded in ${SITE.name}'s portfolio content.
 - Skip filler ("Great question!", "I'd be happy to help"). Get to the answer.`;
 }

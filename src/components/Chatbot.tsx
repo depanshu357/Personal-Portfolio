@@ -222,7 +222,7 @@ export default function Chatbot() {
               </button>
             </div>
             <p className="mt-2 text-[10px] tracking-wider uppercase text-on-surface-variant/50">
-              Powered by Claude · answers may be imperfect
+              Powered by local AI · answers may be imperfect
             </p>
           </form>
         </div>

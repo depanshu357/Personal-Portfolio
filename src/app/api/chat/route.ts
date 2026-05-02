@@ -1,12 +1,13 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { buildSystemPrompt } from "@/lib/chatbot-context";
 
 export const runtime = "nodejs";
 
-// Build the system prompt once per server process — its content depends only
-// on files on disk (SITE, ROLES, PROJECTS, MDX posts), so the bytes are stable
-// across requests. Stable bytes = Anthropic prompt cache hits.
+// Build the system prompt once per server process. Its content depends only on
+// files on disk (SITE, ROLES, PROJECTS, MDX posts), so it stays stable across
+// requests while still reflecting the portfolio content.
 const SYSTEM_PROMPT = buildSystemPrompt();
+const LOCAL_AI_CHAT_URL =
+  process.env.LOCAL_AI_CHAT_URL ?? "http://127.0.0.1:4000/chat/stream";
 
 type IncomingMessage = {
   role: "user" | "assistant";
@@ -17,13 +18,6 @@ const MAX_HISTORY_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json(
-      { error: "Server is missing ANTHROPIC_API_KEY." },
-      { status: 500 }
-    );
-  }
-
   let body: { messages?: IncomingMessage[] };
   try {
     body = await req.json();
@@ -58,52 +52,66 @@ export async function POST(req: Request) {
     );
   }
 
-  const client = new Anthropic();
+  let upstream: Response;
+  try {
+    upstream = await fetch(LOCAL_AI_CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildLocalAiPayload(messages)),
+      signal: req.signal,
+    });
+  } catch {
+    return Response.json(
+      { error: "Failed to reach the local AI service." },
+      { status: 502 }
+    );
+  }
 
-  const upstream = client.messages.stream({
-    model: "claude-opus-4-7",
-    max_tokens: 1024,
-    // Cache the portfolio context — it's identical across every chat request,
-    // so after the first call subsequent ones read from cache at ~10% cost.
-    system: [
+  if (!upstream.ok) {
+    const detail = await upstream.text().catch(() => "");
+    return Response.json(
       {
-        type: "text",
-        text: SYSTEM_PROMPT,
-        cache_control: { type: "ephemeral" },
+        error: detail
+          ? `Local AI service returned ${upstream.status}: ${detail}`
+          : `Local AI service returned ${upstream.status}.`,
       },
-    ],
-    messages,
-  });
+      { status: 502 }
+    );
+  }
 
-  const encoder = new TextEncoder();
+  if (!upstream.body) {
+    return Response.json(
+      { error: "Local AI service returned an empty stream." },
+      { status: 502 }
+    );
+  }
 
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        upstream.on("text", (delta: string) => {
-          controller.enqueue(encoder.encode(delta));
-        });
-        await upstream.finalMessage();
-        controller.close();
-      } catch (err) {
-        const message =
-          err instanceof Anthropic.APIError
-            ? `[error: ${err.status ?? "unknown"} — ${err.message}]`
-            : "[error: failed to reach the model]";
-        controller.enqueue(encoder.encode(`\n\n${message}`));
-        controller.close();
-      }
-    },
-    cancel() {
-      upstream.abort();
-    },
-  });
-
-  return new Response(stream, {
+  return new Response(upstream.body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Accel-Buffering": "no",
     },
   });
+}
+
+function buildLocalAiPayload(messages: IncomingMessage[]) {
+  const latest = messages[messages.length - 1];
+  const history = messages
+    .slice(0, -1)
+    .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
+    .join("\n\n");
+
+  const context = `${SYSTEM_PROMPT}
+
+# Conversation so far
+
+${history || "(no previous messages)"}
+
+Use the portfolio context and conversation history above to answer the user's latest message.`;
+
+  return {
+    context,
+    message: latest.content,
+  };
 }
