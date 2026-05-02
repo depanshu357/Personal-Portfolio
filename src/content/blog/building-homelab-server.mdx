@@ -1,132 +1,40 @@
 ---
-title: How I Built a Homelab Server
+title: How I built Home Lab Server
 date: 2026-05-03
-excerpt: What happens when I don't want to keep paying AWS.
-cover: /blog/homelab-server-cover.png
-tags: [server, cloudflare, homelab]
+excerpt: What happens I don't want to pay the AWS.
+tags: [server, cloudfare]
 ---
 
-I have used AWS and GCP before. They are really nice until the bill shows up. I also had a spare college laptop lying around, unused for months, so this felt like the perfect time to use my adult money 😏.
+I have used AWS & GCP. but they do come inherently with a cost. and I do had a spare college laptop which I wasn't using for months. and It was the best time to use my adult money 😏.
 
 ## How it started
 
-One of my seniors gave me a challenge: build the cheapest simple Java backend for a notes web app. I first tried GCP because, honestly, logging in was simple enough and I did not want friction that day.
-
-That gave me a bill of around Rs. 550 per month. The mistake I made was selecting an `e2-medium` instance. I should have picked the cheaper `e2-micro`, but even then the price would not have gone down enough for my liking.
-
-Then I switched to AWS and learned about spot instances. And yes, they are way too cheap. But they are mainly good for development, because availability is not guaranteed. What if I wanted to host something simple permanently, or at least for a long time?
-
-That is when I remembered my college laptop, sitting inside my cupboard for months. It had pretty good specs: Ryzen 7, RTX 3050, and 16GB RAM. Honestly, that is too good for a small server. So that is how the journey began.
+So my senior gave me a challenge to build the cheapest simple backend in java for a notes web app. I first tried GCP just because it was simple to login :crying_emoji,
+and that gave me a bill of 550Rs per month. I mistake I did was I selected e-2 medium, should have chosen cheaper e-2 micro. But still that wouldn't have decreased price much.
+Then I swichted to AWS, came to know about spot instances. and yeah they are way too cheap, but its for devlopement and its not always available
+What if I wanted to host a simple thing permanently, or atleast for a long time. Then I realised my college laptop which was inside by cupboard for months, but had pretty good specifications, ryzen 7, rtx 3050 and 16gm rab, which was too 
+good for a small server. So that's how the journey began.
 
 ## What adult money did to me
 
-The big issue was that it had Windows 11 installed on it. It was slow, full of unnecessary background stuff, and I wanted full control over the system. I wanted to be the God of my laptop. Nothing should happen unless I decide.
+The big issue was it has the dirty Windows 11 installed in it, which was too slow and had unecessary background operation running. I wanted full control over the system. I want to be a God for my laptop, nothing happens unless I decide.
+Also the 512GB storage is too small for a latop, I also wanted it to store and serve as a backup for the photos and documents.
+So yeah it was time to upgrade. I bought a 1 TeraBites (yeah Bites not Byte) PCI Nvme SSD worth 15K, pen drive 128GB(literally no reason to get this much storage) worth 2.5K and screw driver box. 
+I manually installed the SSD, 
 
-Also, 512GB storage felt too small for a laptop I wanted to use as a server. I wanted it to store backups for photos and documents too.
+```mdx
+---
+title: My Next Post
+date: 2026-05-01
+excerpt: A one-line summary that shows up on the blog index.
+tags: [react, performance]
+---
 
-So yeah, it was time to upgrade. I bought a 1 TeraBites SSD (yeah Bites, not Byte) PCIe NVMe worth 15K, a 128GB pen drive worth 2.5K for literally no good reason, and a screwdriver box. I manually installed the SSD and partitioned the disk into two 512GB chunks.
+Body here. Full markdown + JSX.
+```
 
-## Setting up the system
+Save the file, refresh, and it appears on the blog index automatically.
 
-I installed Fedora Linux on the pen drive and then installed it on the laptop. But why Fedora?
+> The grain of the paper matters as much as the ink.
 
-Fedora sounded cool to me, and I had already used Ubuntu before. I did not go with Arch Linux because I wanted my focus to stay on the server, not on proving something to the universe.
-
-Now the system was quite ready. But I also needed a domain. I mean, not exactly needed, but it feels nice to have a cheap personal domain. I bought one from Namecheap and pointed the nameservers to Cloudflare, because I wanted to use Cloudflare Tunnel to point the domain to my laptop.
-
-I also use Tailscale so that I can SSH into the laptop anytime, even when I am not on the same network.
-
-<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
-  <svg
-    viewBox="0 0 920 360"
-    role="img"
-    aria-label="Homelab setup diagram showing user traffic through domain, Cloudflare DNS, Cloudflare Tunnel, and the Fedora laptop, plus private SSH through Tailscale."
-    className="min-w-[760px] w-full h-auto"
-  >
-    <defs>
-      <marker
-        id="arrow"
-        markerWidth="10"
-        markerHeight="10"
-        refX="8"
-        refY="3"
-        orient="auto"
-        markerUnits="strokeWidth"
-      >
-        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
-      </marker>
-    </defs>
-
-    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
-      <path d="M135 120 H265" markerEnd="url(#arrow)" />
-      <path d="M395 120 H525" markerEnd="url(#arrow)" />
-      <path d="M655 120 H785" markerEnd="url(#arrow)" />
-      <path d="M135 260 H525" markerEnd="url(#arrow)" strokeDasharray="8 8" />
-    </g>
-
-    <g>
-      <rect x="20" y="70" width="115" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="78" y="106" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Internet"}</text>
-      <text x="78" y="132" textAnchor="middle" fill="#4e453e" fontSize="14">{"browser requests"}</text>
-    </g>
-
-    <g>
-      <rect x="265" y="70" width="130" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="330" y="104" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Domain"}</text>
-      <text x="330" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"Namecheap"}</text>
-      <text x="330" y="150" textAnchor="middle" fill="#4e453e" fontSize="14">{"nameservers"}</text>
-    </g>
-
-    <g>
-      <rect x="525" y="70" width="130" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="590" y="104" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Cloudflare"}</text>
-      <text x="590" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"DNS + Tunnel"}</text>
-    </g>
-
-    <g>
-      <rect x="785" y="50" width="115" height="140" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="842" y="88" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Laptop"}</text>
-      <text x="842" y="114" textAnchor="middle" fill="#4e453e" fontSize="14">{"Fedora"}</text>
-      <text x="842" y="138" textAnchor="middle" fill="#4e453e" fontSize="14">{"localhost apps"}</text>
-      <text x="842" y="162" textAnchor="middle" fill="#4e453e" fontSize="14">{"backups"}</text>
-    </g>
-
-    <g>
-      <rect x="20" y="215" width="115" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="78" y="253" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Me"}</text>
-      <text x="78" y="278" textAnchor="middle" fill="#4e453e" fontSize="14">{"SSH"}</text>
-    </g>
-
-    <g>
-      <rect x="525" y="215" width="130" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
-      <text x="590" y="251" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Tailscale"}</text>
-      <text x="590" y="276" textAnchor="middle" fill="#4e453e" fontSize="14">{"private access"}</text>
-    </g>
-
-    <path d="M655 260 C715 260 740 210 785 165" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="8 8" markerEnd="url(#arrow)" className="text-on-surface-variant" />
-
-    <text x="460" y="44" textAnchor="middle" fill="#4e453e" fontSize="14">{"public traffic"}</text>
-    <text x="342" y="335" textAnchor="middle" fill="#4e453e" fontSize="14">{"private admin path"}</text>
-  </svg>
-</div>
-
-The Cloudflare tunnel points to the localhost application running on the laptop. As of now, it is running my portfolio website and a small AI that answers questions related to me.
-## My Local Sweet AI
-
-I wanted to build a chatbot that could basically answer my questions — serving the HRs 😏. But for something this simple, I didn’t want to keep paying for API tokens. That’s why I figured self-hosting smaller models would be the better option.
-
-At first, I tried the `phi3` model. It was good and pretty fast, but it only had a 4K token context window. My shared context alone already used around 1500 tokens, which technically left enough space, but it also meant constantly pushing things close to the limit. I was running Ollama with `phi3` inside a Docker container because I didn’t want to make curry in my new ecosystem (Fedora).
-
-I also tried using an 8-bit quantized version of `phi3`, but that thing was a complete mess. It would randomly start writing gibberish. Another model I tested was `mistral`, which had a larger context window, but it was noticeably slower than `phi3`.
-
-Then I noticed something interesting — the model was slow at giving the initial response, but after that, the answers came in at a pretty reasonable speed. After digging around a bit, I figured out it was because there was no cache initially. Ollama does local caching by default, but only for around 5 minutes.
-
-So I reconfigured the setup and added a shared initial context to help the model respond faster. After that, responses started coming in within 5 seconds. I also added streaming support, so instead of waiting for the entire response to finish, it would return tokens one by one. That made the latency *feel* much lower. On top of that, I cached the most frequently asked questions as well.
-
-Right now, I’m using the `qwen2.5:7b-instruct` model since it works well with my system. It’s smarter, has a much larger context window (128K tokens, woohoo 🎉), and is way more practical for answering things like lists of my projects, blogs, and other long-context questions.
-
-## All & All
-
-There are still a lot of things I want to do with my server. The first and most important one is turning this 1TB storage setup into a proper backup system. Maybe in the future I’ll add a few TBs of HDD storage since it’s relatively cheaper and good enough for backups.
-
-Right now, my data and photos are scattered all over the place, but I’ll try to organize things properly and keep the blog updated whenever I get some time.
+More soon.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Artifact from "@/components/Artifact";
+import ContactForm from "@/components/ContactForm";
 import Reveal from "@/components/Reveal";
 import SectionEyebrow from "@/components/SectionEyebrow";
 import { SITE } from "@/lib/site";
@@ -10,9 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  // TODO: wire form submission to a real backend (Formspree, Resend, etc.).
-  // The mailto: action below is a no-backend placeholder that opens the
-  // user's email client with the form contents.
   return (
     <>
       <Reveal>
@@ -83,104 +81,10 @@ export default function ContactPage() {
       <Reveal>
         <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter">
           <div className="md:col-span-8 md:col-start-3">
-            <form
-            method="post"
-            action={`mailto:${SITE.email}`}
-            encType="text/plain"
-            className="bg-surface-container-low border border-outline-variant/30 rounded-lg p-8 md:p-10 space-y-8"
-          >
-            <FormField
-              name="name"
-              label="Name"
-              type="text"
-              placeholder="Your name"
-              required
-            />
-            <FormField
-              name="email"
-              label="Email"
-              type="email"
-              placeholder="you@example.com"
-              required
-            />
-            <FormTextArea
-              name="message"
-              label="Message"
-              placeholder="What's on your mind?"
-              required
-            />
-            <div className="pt-2">
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-md text-label-caps font-bold tracking-[0.1em] uppercase hover:bg-primary-container transition-colors duration-300"
-              >
-                Send Message
-                <span className="material-symbols-outlined text-base">
-                  send
-                </span>
-              </button>
-            </div>
-            </form>
+            <ContactForm />
           </div>
         </section>
       </Reveal>
     </>
-  );
-}
-
-type FieldProps = {
-  name: string;
-  label: string;
-  type: "text" | "email";
-  placeholder: string;
-  required?: boolean;
-};
-
-function FormField({ name, label, type, placeholder, required }: FieldProps) {
-  return (
-    <div>
-      <label
-        htmlFor={name}
-        className="block text-label-caps font-bold tracking-[0.1em] text-on-surface-variant uppercase mb-3"
-      >
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        required={required}
-        className="w-full bg-transparent border-0 border-b border-primary/30 focus:border-primary focus:outline-none focus:ring-0 py-2 text-body-md text-primary placeholder:text-on-surface-variant/40 transition-colors"
-      />
-    </div>
-  );
-}
-
-type AreaProps = {
-  name: string;
-  label: string;
-  placeholder: string;
-  required?: boolean;
-};
-
-function FormTextArea({ name, label, placeholder, required }: AreaProps) {
-  return (
-    <div>
-      <label
-        htmlFor={name}
-        className="block text-label-caps font-bold tracking-[0.1em] text-on-surface-variant uppercase mb-3"
-      >
-        {label}
-      </label>
-      <textarea
-        id={name}
-        name={name}
-        rows={6}
-        placeholder={placeholder}
-        required={required}
-        className="w-full bg-transparent border-0 border-b border-primary/30 focus:border-primary focus:outline-none focus:ring-0 py-2 text-body-md text-primary placeholder:text-on-surface-variant/40 transition-colors resize-none"
-      />
-    </div>
   );
 }
