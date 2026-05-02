@@ -79,6 +79,7 @@ ${postLines}
 - Email: ${SITE.email}
 - GitHub: ${SITE.socials.github}
 - LinkedIn: ${SITE.socials.linkedin}
+- X/Twitter: ${SITE.socials.twitter}
 
 # How to behave
 

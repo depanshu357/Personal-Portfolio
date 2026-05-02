@@ -64,6 +64,15 @@ export default function ContactPage() {
                 >
                   LinkedIn
                 </a>
+                <span className="text-on-surface-variant/40">•</span>
+                <a
+                  href={SITE.socials.twitter}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-body-md text-primary hover:underline decoration-gold underline-offset-4"
+                >
+                  X/Twitter
+                </a>
               </div>
             </div>
             </div>

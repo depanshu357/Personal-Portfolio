@@ -14,6 +14,11 @@ type IncomingMessage = {
   content: string;
 };
 
+type LocalAiStreamPayload = {
+  context: string;
+  message: string;
+};
+
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -57,7 +62,7 @@ export async function POST(req: Request) {
     upstream = await fetch(LOCAL_AI_CHAT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildLocalAiPayload(messages)),
+      body: JSON.stringify(buildLocalAiStreamPayload(messages)),
       signal: req.signal,
     });
   } catch {
@@ -95,7 +100,9 @@ export async function POST(req: Request) {
   });
 }
 
-function buildLocalAiPayload(messages: IncomingMessage[]) {
+function buildLocalAiStreamPayload(
+  messages: IncomingMessage[]
+): LocalAiStreamPayload {
   const latest = messages[messages.length - 1];
   const history = messages
     .slice(0, -1)

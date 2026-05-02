@@ -2,7 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://depanshu.xyz/sitemap.xml
-
 # Guidance for AI assistants and crawlers:
 # /ai.md

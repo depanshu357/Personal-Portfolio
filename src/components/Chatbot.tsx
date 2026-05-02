@@ -5,6 +5,12 @@ import { SITE } from "@/lib/site";
 
 type Message = { role: "user" | "assistant"; content: string };
 
+type StreamChatArgs = {
+  messages: Message[];
+  signal?: AbortSignal;
+  onToken: (token: string) => void;
+};
+
 const SUGGESTIONS = [
   "What are they working on?",
   "Tell me about their projects.",
@@ -63,55 +69,24 @@ export default function Chatbot() {
     abortRef.current = controller;
 
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: next
-            .filter((_, i) => i < next.length - 1) // drop the empty assistant placeholder
-            .map((m) => ({ role: m.role, content: m.content })),
-        }),
+      await streamChat({
+        messages: next.slice(0, -1), // drop the empty assistant placeholder
         signal: controller.signal,
+        onToken: (token) => {
+          setMessages((prev) => appendToLastAssistantMessage(prev, token));
+        },
       });
-
-      if (!res.ok || !res.body) {
-        const errText =
-          (await res.text().catch(() => "")) ||
-          "Something went wrong reaching the model.";
-        setMessages((prev) => {
-          const copy = [...prev];
-          copy[copy.length - 1] = {
-            role: "assistant",
-            content: `Sorry — ${errText}`,
-          };
-          return copy;
-        });
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        setMessages((prev) => {
-          const copy = [...prev];
-          const last = copy[copy.length - 1];
-          copy[copy.length - 1] = {
-            role: "assistant",
-            content: last.content + chunk,
-          };
-          return copy;
-        });
-      }
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
+      const message =
+        err instanceof Error && err.message
+          ? `Sorry — ${err.message}`
+          : "Sorry — something went wrong.";
       setMessages((prev) => {
         const copy = [...prev];
         copy[copy.length - 1] = {
           role: "assistant",
-          content: "Sorry — something went wrong.",
+          content: message,
         };
         return copy;
       });
@@ -229,6 +204,46 @@ export default function Chatbot() {
       )}
     </>
   );
+}
+
+async function streamChat({ messages, signal, onToken }: StreamChatArgs) {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    const errText =
+      (await res.text().catch(() => "")) ||
+      `Request failed: ${res.status}`;
+    throw new Error(errText);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { value, done } = await reader.read();
+
+    if (done) break;
+
+    onToken(decoder.decode(value, { stream: true }));
+  }
+
+  const finalText = decoder.decode();
+  if (finalText) onToken(finalText);
+}
+
+function appendToLastAssistantMessage(messages: Message[], token: string) {
+  const copy = [...messages];
+  const last = copy[copy.length - 1];
+  copy[copy.length - 1] = {
+    role: "assistant",
+    content: last.content + token,
+  };
+  return copy;
 }
 
 function Welcome({ onPick }: { onPick: (q: string) => void }) {

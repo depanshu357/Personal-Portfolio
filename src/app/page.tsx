@@ -10,7 +10,7 @@ export default function HomePage() {
 
   return (
     <>
-      <HomeHero photoSrc="/profile.webp" />
+      <HomeHero photoSrc="/profile2.webp" />
 
       {latestPosts.length > 0 && (
         <section className="mb-section-gap">
