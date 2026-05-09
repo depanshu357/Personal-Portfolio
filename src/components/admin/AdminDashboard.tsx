@@ -279,9 +279,9 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="mt-6 overflow-x-auto">
+        <div className="mt-6 max-h-[560px] overflow-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-surface-container-low">
               <tr className="border-b border-outline-variant/50 text-label-caps font-bold uppercase tracking-[0.1em] text-on-surface-variant">
                 <th className="py-3 pr-4">Question</th>
                 <th className="py-3 pr-4">Topic</th>

@@ -1,11 +1,5 @@
-import { buildSystemPrompt } from "@/lib/chatbot-context";
-
 export const runtime = "nodejs";
 
-// Build the system prompt once per server process. Its content depends only on
-// files on disk (SITE, ROLES, PROJECTS, MDX posts), so it stays stable across
-// requests while still reflecting the portfolio content.
-const SYSTEM_PROMPT = buildSystemPrompt();
 const LOCAL_AI_CHAT_URL =
   process.env.LOCAL_AI_CHAT_URL ?? "http://127.0.0.1:4000/chat/stream";
 
@@ -15,7 +9,6 @@ type IncomingMessage = {
 };
 
 type LocalAiStreamPayload = {
-  context: string;
   message: string;
 };
 
@@ -105,21 +98,8 @@ function buildLocalAiStreamPayload(
   messages: IncomingMessage[]
 ): LocalAiStreamPayload {
   const latest = messages[messages.length - 1];
-  const history = messages
-    .slice(0, -1)
-    .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
-    .join("\n\n");
-
-  const context = `${SYSTEM_PROMPT}
-
-# Conversation so far
-
-${history || "(no previous messages)"}
-
-Use the portfolio context and conversation history above to answer the user's latest message.`;
 
   return {
-    context,
     message: latest.content,
   };
 }
