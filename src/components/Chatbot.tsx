@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -18,11 +18,24 @@ const SUGGESTIONS = [
   "How do I get in touch?",
 ];
 
+const LOADING_MESSAGES = [
+  "Thinking",
+  "Collecting information",
+  "Checking portfolio context",
+  "Writing a concise answer",
+];
+
+const CHAT_ERROR_MESSAGE =
+  "Sorry, the chat assistant is unavailable right now. Please try again in a moment.";
+const HTTPS_URL_PATTERN = /(https:\/\/[^\s]+)/g;
+const TRAILING_URL_PUNCTUATION_PATTERN = /[),.!?:;]+$/;
+
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +54,19 @@ export default function Chatbot() {
       behavior: "smooth",
     });
   }, [messages, streaming]);
+
+  useEffect(() => {
+    if (!streaming) {
+      setLoadingMessageIndex(0);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setLoadingMessageIndex((index) => (index + 1) % LOADING_MESSAGES.length);
+    }, 1800);
+
+    return () => window.clearInterval(timer);
+  }, [streaming]);
 
   // Close on Escape
   useEffect(() => {
@@ -78,15 +104,12 @@ export default function Chatbot() {
       });
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      const message =
-        err instanceof Error && err.message
-          ? `Sorry — ${err.message}`
-          : "Sorry — something went wrong.";
       setMessages((prev) => {
         const copy = [...prev];
         copy[copy.length - 1] = {
           role: "assistant",
-          content: message,
+          content:
+            err instanceof Error && err.message ? err.message : CHAT_ERROR_MESSAGE,
         };
         return copy;
       });
@@ -157,7 +180,16 @@ export default function Chatbot() {
               <Welcome onPick={send} />
             ) : (
               messages.map((m, i) => (
-                <Bubble key={i} message={m} streaming={streaming && i === messages.length - 1 && m.role === "assistant"} />
+                <Bubble
+                  key={i}
+                  message={m}
+                  streaming={
+                    streaming &&
+                    i === messages.length - 1 &&
+                    m.role === "assistant"
+                  }
+                  loadingMessage={LOADING_MESSAGES[loadingMessageIndex]}
+                />
               ))
             )}
           </div>
@@ -215,10 +247,8 @@ async function streamChat({ messages, signal, onToken }: StreamChatArgs) {
   });
 
   if (!res.ok || !res.body) {
-    const errText =
-      (await res.text().catch(() => "")) ||
-      `Request failed: ${res.status}`;
-    throw new Error(errText);
+    const errMessage = await readErrorMessage(res);
+    throw new Error(errMessage);
   }
 
   const reader = res.body.getReader();
@@ -236,6 +266,22 @@ async function streamChat({ messages, signal, onToken }: StreamChatArgs) {
   if (finalText) onToken(finalText);
 }
 
+async function readErrorMessage(res: Response) {
+  const fallback = CHAT_ERROR_MESSAGE;
+
+  try {
+    const data = (await res.clone().json()) as { error?: unknown };
+    if (typeof data.error === "string" && data.error.trim()) {
+      return data.error;
+    }
+  } catch {
+    // Fall back to plain text below for non-JSON responses.
+  }
+
+  const text = await res.text().catch(() => "");
+  return text.trim() || fallback;
+}
+
 function appendToLastAssistantMessage(messages: Message[], token: string) {
   const copy = [...messages];
   const last = copy[copy.length - 1];
@@ -244,6 +290,48 @@ function appendToLastAssistantMessage(messages: Message[], token: string) {
     content: last.content + token,
   };
   return copy;
+}
+
+function renderLinkedText(text: string) {
+  const parts: ReactNode[] = [];
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(HTTPS_URL_PATTERN)) {
+    const rawUrl = match[0];
+    const trailingPunctuation = rawUrl.match(TRAILING_URL_PUNCTUATION_PATTERN)?.[0] ?? "";
+    const url = trailingPunctuation
+      ? rawUrl.slice(0, -trailingPunctuation.length)
+      : rawUrl;
+    const index = match.index ?? 0;
+
+    if (index > lastIndex) {
+      parts.push(text.slice(lastIndex, index));
+    }
+
+    parts.push(
+      <a
+        key={`${url}-${index}`}
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium underline underline-offset-2 break-all hover:opacity-80"
+      >
+        {url}
+      </a>
+    );
+
+    if (trailingPunctuation) {
+      parts.push(trailingPunctuation);
+    }
+
+    lastIndex = index + rawUrl.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : text;
 }
 
 function Welcome({ onPick }: { onPick: (q: string) => void }) {
@@ -272,21 +360,27 @@ function Welcome({ onPick }: { onPick: (q: string) => void }) {
 function Bubble({
   message,
   streaming,
+  loadingMessage,
 }: {
   message: Message;
   streaming: boolean;
+  loadingMessage: string;
 }) {
   const isUser = message.role === "user";
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[85%] rounded-md px-4 py-2.5 text-body-md whitespace-pre-wrap leading-relaxed ${
+        className={`min-w-0 max-w-[85%] overflow-hidden rounded-md px-4 py-2.5 text-body-md whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed ${
           isUser
             ? "bg-primary text-on-primary"
             : "bg-surface-container-low border border-outline-variant/40 text-on-surface"
         }`}
       >
-        {message.content || (streaming ? <TypingDots /> : null)}
+        {message.content
+          ? renderLinkedText(message.content)
+          : streaming
+            ? <TypingDots label={loadingMessage} />
+            : null}
         {streaming && message.content && (
           <span className="inline-block w-2 h-4 ml-0.5 bg-current opacity-60 animate-pulse align-middle" />
         )}
@@ -295,12 +389,24 @@ function Bubble({
   );
 }
 
-function TypingDots() {
+function TypingDots({ label }: { label: string }) {
   return (
-    <span className="inline-flex gap-1 items-center py-1">
-      <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce" style={{ animationDelay: "0ms" }} />
-      <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce" style={{ animationDelay: "150ms" }} />
-      <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce" style={{ animationDelay: "300ms" }} />
+    <span className="inline-flex items-center gap-2 py-1 text-on-surface-variant">
+      <span>{label}</span>
+      <span className="inline-flex gap-1 items-center" aria-hidden="true">
+        <span
+          className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce"
+          style={{ animationDelay: "0ms" }}
+        />
+        <span
+          className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce"
+          style={{ animationDelay: "150ms" }}
+        />
+        <span
+          className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce"
+          style={{ animationDelay: "300ms" }}
+        />
+      </span>
     </span>
   );
 }

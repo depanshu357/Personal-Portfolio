@@ -21,6 +21,8 @@ type LocalAiStreamPayload = {
 
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
+const CHAT_UNAVAILABLE_MESSAGE =
+  "Sorry, the chat assistant is unavailable right now. Please try again in a moment.";
 
 export async function POST(req: Request) {
   let body: { messages?: IncomingMessage[] };
@@ -32,7 +34,10 @@ export async function POST(req: Request) {
 
   const incoming = Array.isArray(body.messages) ? body.messages : [];
   if (incoming.length === 0) {
-    return Response.json({ error: "messages must be non-empty." }, { status: 400 });
+    return Response.json(
+      { error: "messages must be non-empty." },
+      { status: 400 }
+    );
   }
 
   // Trim to last N turns and clamp message size — defensive against runaway
@@ -67,26 +72,22 @@ export async function POST(req: Request) {
     });
   } catch {
     return Response.json(
-      { error: "Failed to reach the local AI service." },
+      { error: CHAT_UNAVAILABLE_MESSAGE },
       { status: 502 }
     );
   }
 
   if (!upstream.ok) {
-    const detail = await upstream.text().catch(() => "");
+    await upstream.body?.cancel().catch(() => undefined);
     return Response.json(
-      {
-        error: detail
-          ? `Local AI service returned ${upstream.status}: ${detail}`
-          : `Local AI service returned ${upstream.status}.`,
-      },
+      { error: CHAT_UNAVAILABLE_MESSAGE },
       { status: 502 }
     );
   }
 
   if (!upstream.body) {
     return Response.json(
-      { error: "Local AI service returned an empty stream." },
+      { error: CHAT_UNAVAILABLE_MESSAGE },
       { status: 502 }
     );
   }
