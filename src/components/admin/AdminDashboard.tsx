@@ -240,6 +240,20 @@ export default function AdminDashboard() {
                   );
                 }}
               />
+              <IconButton
+                icon="delete_sweep"
+                label="Responses"
+                disabled={busyAction !== null}
+                onClick={() => {
+                  if (!window.confirm("Clear cached model responses?")) {
+                    return;
+                  }
+
+                  return runAction("clear-responses", () =>
+                    fetch("/api/admin/cache/responses", { method: "DELETE" }),
+                  );
+                }}
+              />
             </div>
           </div>
 

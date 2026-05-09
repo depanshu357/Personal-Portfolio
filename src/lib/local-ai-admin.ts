@@ -1,6 +1,7 @@
 export type LocalAiEndpoint =
   | "/health"
   | "/cache"
+  | "/cache/responses"
   | "/messages"
   | "/chats";
 
