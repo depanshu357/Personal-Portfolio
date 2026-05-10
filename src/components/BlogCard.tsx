@@ -14,7 +14,7 @@ export default function BlogCard({ post, compact = false }: Props) {
       href={`/blog/${post.slug}`}
       className="group block overflow-hidden bg-surface-container-low border border-outline-variant/30 rounded-lg hover:-translate-y-1 transition-transform duration-300 shadow-[inset_0_2px_10px_rgba(74,55,40,0.02)]"
     >
-      <div className={compact ? "h-40" : "h-52"}>
+      <div className={compact ? "aspect-[4/3]" : "aspect-[5/4]"}>
         <BlogCover src={post.cover} title={post.title} />
       </div>
       <div className="p-8">

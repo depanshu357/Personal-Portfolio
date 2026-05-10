@@ -2,6 +2,7 @@
 title: How I Built a Homelab Server
 date: 2026-05-03
 excerpt: What happens when I don't want to keep paying AWS.
+cover: /blog/homelab-server-cover.png
 tags: [server, cloudflare, homelab]
 ---
 
@@ -64,82 +65,48 @@ I also use Tailscale so that I can SSH into the laptop anytime, even when I am n
     </g>
 
     <g>
-      <rect x="20" y="70" width="115" height="100" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="78" y="106" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Internet
-      </text>
-      <text x="78" y="132" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        browser requests
-      </text>
+      <rect x="20" y="70" width="115" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="78" y="106" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Internet"}</text>
+      <text x="78" y="132" textAnchor="middle" fill="#4e453e" fontSize="14">{"browser requests"}</text>
     </g>
 
     <g>
-      <rect x="265" y="70" width="130" height="100" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="330" y="104" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Domain
-      </text>
-      <text x="330" y="130" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        Namecheap
-      </text>
-      <text x="330" y="150" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        nameservers
-      </text>
+      <rect x="265" y="70" width="130" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="330" y="104" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Domain"}</text>
+      <text x="330" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"Namecheap"}</text>
+      <text x="330" y="150" textAnchor="middle" fill="#4e453e" fontSize="14">{"nameservers"}</text>
     </g>
 
     <g>
-      <rect x="525" y="70" width="130" height="100" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="590" y="104" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Cloudflare
-      </text>
-      <text x="590" y="130" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        DNS + Tunnel
-      </text>
+      <rect x="525" y="70" width="130" height="100" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="590" y="104" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Cloudflare"}</text>
+      <text x="590" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"DNS + Tunnel"}</text>
     </g>
 
     <g>
-      <rect x="785" y="50" width="115" height="140" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="842" y="88" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Laptop
-      </text>
-      <text x="842" y="114" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        Fedora
-      </text>
-      <text x="842" y="138" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        localhost apps
-      </text>
-      <text x="842" y="162" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        backups
-      </text>
+      <rect x="785" y="50" width="115" height="140" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="842" y="88" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Laptop"}</text>
+      <text x="842" y="114" textAnchor="middle" fill="#4e453e" fontSize="14">{"Fedora"}</text>
+      <text x="842" y="138" textAnchor="middle" fill="#4e453e" fontSize="14">{"localhost apps"}</text>
+      <text x="842" y="162" textAnchor="middle" fill="#4e453e" fontSize="14">{"backups"}</text>
     </g>
 
     <g>
-      <rect x="20" y="215" width="115" height="90" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="78" y="253" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Me
-      </text>
-      <text x="78" y="278" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        SSH
-      </text>
+      <rect x="20" y="215" width="115" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="78" y="253" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Me"}</text>
+      <text x="78" y="278" textAnchor="middle" fill="#4e453e" fontSize="14">{"SSH"}</text>
     </g>
 
     <g>
-      <rect x="525" y="215" width="130" height="90" rx="8" className="fill-surface stroke-outline-variant" />
-      <text x="590" y="251" textAnchor="middle" className="fill-primary text-[18px] font-bold">
-        Tailscale
-      </text>
-      <text x="590" y="276" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-        private access
-      </text>
+      <rect x="525" y="215" width="130" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="590" y="251" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Tailscale"}</text>
+      <text x="590" y="276" textAnchor="middle" fill="#4e453e" fontSize="14">{"private access"}</text>
     </g>
 
     <path d="M655 260 C715 260 740 210 785 165" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="8 8" markerEnd="url(#arrow)" className="text-on-surface-variant" />
 
-    <text x="460" y="44" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-      public traffic
-    </text>
-    <text x="342" y="335" textAnchor="middle" className="fill-on-surface-variant text-[14px]">
-      private admin path
-    </text>
+    <text x="460" y="44" textAnchor="middle" fill="#4e453e" fontSize="14">{"public traffic"}</text>
+    <text x="342" y="335" textAnchor="middle" fill="#4e453e" fontSize="14">{"private admin path"}</text>
   </svg>
 </div>
 
