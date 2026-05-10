@@ -248,8 +248,13 @@ export default function Chatbot() {
                 </span>
               </button>
             </div>
-            <p className="mt-2 text-[10px] tracking-wider uppercase text-on-surface-variant/50">
-              Powered by local AI · answers may be imperfect
+            <p className="mt-2 flex items-center gap-1.5 text-[10px] tracking-wider uppercase text-on-surface-variant/50">
+              Powered by{" "}
+              <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-bold text-primary">
+                Local AI
+              </span>
+              <span aria-hidden="true">·</span>
+              answers may be imperfect
             </p>
           </form>
         </div>
