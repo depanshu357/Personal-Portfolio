@@ -111,3 +111,22 @@ I also use Tailscale so that I can SSH into the laptop anytime, even when I am n
 </div>
 
 The Cloudflare tunnel points to the localhost application running on the laptop. As of now, it is running my portfolio website and a small AI that answers questions related to me.
+## My Local Sweet AI
+
+I wanted to build a chatbot that could basically answer my questions — serving the HRs 😏. But for something this simple, I didn’t want to keep paying for API tokens. That’s why I figured self-hosting smaller models would be the better option.
+
+At first, I tried the `phi3` model. It was good and pretty fast, but it only had a 4K token context window. My shared context alone already used around 1500 tokens, which technically left enough space, but it also meant constantly pushing things close to the limit. I was running Ollama with `phi3` inside a Docker container because I didn’t want to make curry in my new ecosystem (Fedora).
+
+I also tried using an 8-bit quantized version of `phi3`, but that thing was a complete mess. It would randomly start writing gibberish. Another model I tested was `mistral`, which had a larger context window, but it was noticeably slower than `phi3`.
+
+Then I noticed something interesting — the model was slow at giving the initial response, but after that, the answers came in at a pretty reasonable speed. After digging around a bit, I figured out it was because there was no cache initially. Ollama does local caching by default, but only for around 5 minutes.
+
+So I reconfigured the setup and added a shared initial context to help the model respond faster. After that, responses started coming in within 5 seconds. I also added streaming support, so instead of waiting for the entire response to finish, it would return tokens one by one. That made the latency *feel* much lower. On top of that, I cached the most frequently asked questions as well.
+
+Right now, I’m using the `qwen2.5:7b-instruct` model since it works well with my system. It’s smarter, has a much larger context window (128K tokens, woohoo 🎉), and is way more practical for answering things like lists of my projects, blogs, and other long-context questions.
+
+## All & All
+
+There are still a lot of things I want to do with my server. The first and most important one is turning this 1TB storage setup into a proper backup system. Maybe in the future I’ll add a few TBs of HDD storage since it’s relatively cheaper and good enough for backups.
+
+Right now, my data and photos are scattered all over the place, but I’ll try to organize things properly and keep the blog updated whenever I get some time.

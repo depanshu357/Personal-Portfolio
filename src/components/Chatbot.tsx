@@ -14,7 +14,7 @@ type StreamChatArgs = {
 const SUGGESTIONS = [
   "What am I working on?",
   "Tell me about your projects.",
-  "What's you experience?",
+  "What's your experience?",
   "How do I get in touch?",
 ];
 

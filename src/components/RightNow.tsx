@@ -2,7 +2,7 @@
 // "Right now" block is that it's recent — if it's older than a month, change it.
 const ITEMS: { label: string; value: string }[] = [
   { label: "Working at", value: "Adobe — full-stack product engineering" },
-  { label: "Tinkering with", value: "side projects in TypeScript and Python" },
+  { label: "Tinkering with", value: "my homelab server and 3d printer" },
   { label: "Recent grad from", value: "IIT Kanpur, CSE (2025)" },
 ];
 
