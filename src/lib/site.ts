@@ -1,5 +1,6 @@
 export const SITE = {
   name: "Depanshu Sahu",
+  url: "https://depanshu.xyz",
   brand: "Depanshu",
   role: "Member of Technical Staff @ Adobe",
   status: "Currently Employed",

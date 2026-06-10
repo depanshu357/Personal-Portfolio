@@ -81,9 +81,6 @@ export default function RootLayout({
             </a>
           </div>
         </noscript>
-        <a href="https://statcounter.com/p13227375/?guest=1">
-          View My Stats
-        </a>
         {/* End of Statcounter Code */}
       </body>
     </html>
