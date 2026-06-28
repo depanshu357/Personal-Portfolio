@@ -39,12 +39,31 @@ type Notice = {
   text: string;
 };
 
+type AnalyticsSummary = {
+  total_page_views: number;
+  unique_ips: number;
+  top_countries: { country: string; count: number }[];
+  top_pages: { page: string; count: number }[];
+  recent_views: {
+    ip_hash: string;
+    country: string;
+    city: string;
+    isp: string;
+    page: string;
+    referrer: string | null;
+    user_agent: string;
+    timestamp: string;
+  }[];
+};
+
+
 export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview>({});
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [contextDraft, setContextDraft] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
 
   const chats = useMemo(() => normalizeRows<ChatRow>(overview.chats?.data), [
     overview.chats,
@@ -56,7 +75,7 @@ export default function AdminDashboard() {
   const cacheData = overview.cache?.data;
   const storedContext = extractStoredContext(cacheData);
   const responseCacheCount = extractResponseCacheCount(cacheData);
-  const analytics = useMemo(() => buildChatAnalytics(chats), [chats]);
+  const chatAnalytics = useMemo(() => buildChatAnalytics(chats), [chats]);
 
   useEffect(() => {
     void refresh();
@@ -71,13 +90,21 @@ export default function AdminDashboard() {
     setNotice(null);
 
     try {
-      const response = await fetch("/api/admin/overview", { cache: "no-store" });
-      if (response.status === 401) {
+      const [overviewRes, analyticsRes] = await Promise.all([
+        fetch("/api/admin/overview", { cache: "no-store" }),
+        fetch("/api/admin/analytics?format=summary", { cache: "no-store" }),
+      ]);
+
+      if (overviewRes.status === 401) {
         window.location.reload();
         return;
       }
-      if (!response.ok) throw new Error("Unable to load admin data.");
-      setOverview(await response.json());
+      if (!overviewRes.ok) throw new Error("Unable to load admin data.");
+      setOverview(await overviewRes.json());
+
+      if (analyticsRes.ok) {
+        setAnalytics(await analyticsRes.json());
+      }
     } catch (err) {
       setNotice({
         type: "error",
@@ -151,7 +178,7 @@ export default function AdminDashboard() {
       {notice && (
         <div
           role="status"
-          className={`rounded-md border px-4 py-3 text-body-md ${
+          className={`rounded-md border px-4 py-3 text-body-md break-words ${
             notice.type === "success"
               ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
               : "border-error/30 bg-error-container text-on-error-container"
@@ -187,6 +214,43 @@ export default function AdminDashboard() {
           icon="question_answer"
         />
       </div>
+
+      {analytics && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            label="Page views"
+            value={analytics.total_page_views.toLocaleString()}
+            detail={`${analytics.unique_ips.toLocaleString()} unique visitors`}
+            icon="visibility"
+          />
+          <MetricCard
+            label="Top country"
+            value={analytics.top_countries[0]?.country ?? "None"}
+            detail={
+              analytics.top_countries[0]
+                ? `${analytics.top_countries[0].count.toLocaleString()} views`
+                : "No data yet"
+            }
+            icon="public"
+          />
+          <MetricCard
+            label="Top page"
+            value={formatPagePath(analytics.top_pages[0]?.page)}
+            detail={
+              analytics.top_pages[0]
+                ? `${analytics.top_pages[0].count.toLocaleString()} views`
+                : "No data yet"
+            }
+            icon="pin"
+          />
+          <MetricCard
+            label="Countries"
+            value={String(analytics.top_countries.length)}
+            detail="Distinct countries seen"
+            icon="travel_explore"
+          />
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)]">
         <section className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-5 md:p-6">
@@ -275,6 +339,104 @@ export default function AdminDashboard() {
         </section>
       </div>
 
+      {analytics && (
+        <section className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-5 md:p-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <h2 className="font-serif text-h3 text-primary">Visitors</h2>
+              <p className="mt-2 text-body-md text-on-surface-variant">
+                Recent page views with geo data resolved via IP. Sorted newest
+                first.
+              </p>
+            </div>
+          </div>
+
+          {analytics.top_countries.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-on-surface-variant">
+                Countries:
+              </span>
+              {analytics.top_countries.map((c) => (
+                <span
+                  key={c.country}
+                  className="inline-flex items-center gap-1 rounded-full border border-outline-variant/40 bg-surface px-2.5 py-0.5 text-xs text-on-surface max-w-[200px]"
+                >
+                  <span className="truncate">{c.country}</span>
+                  <span className="shrink-0 text-on-surface-variant">({c.count})</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {analytics.top_pages.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-on-surface-variant">
+                Pages:
+              </span>
+              {analytics.top_pages.map((p) => (
+                <span
+                  key={p.page}
+                  className="inline-flex items-center gap-1 rounded-full border border-outline-variant/40 bg-surface px-2.5 py-0.5 text-xs text-on-surface max-w-[200px]"
+                >
+                  <span className="truncate">{p.page}</span>
+                  <span className="shrink-0 text-on-surface-variant">({p.count})</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-6 max-h-[560px] overflow-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-surface-container-low">
+                <tr className="border-b border-outline-variant/50 text-label-caps font-bold uppercase tracking-[0.1em] text-on-surface-variant">
+                  <th className="py-3 pr-4">Page</th>
+                  <th className="py-3 pr-4">Country</th>
+                  <th className="py-3 pr-4">City</th>
+                  <th className="py-3 pr-4">ISP</th>
+                  <th className="py-3 pr-4">Referrer</th>
+                  <th className="py-3">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analytics.recent_views.length ? (
+                  analytics.recent_views.map((view, index) => (
+                    <tr
+                      key={`${view.ip_hash}-${view.timestamp}-${index}`}
+                      className="border-b border-outline-variant/30"
+                    >
+                      <td className="py-3 pr-4 font-medium text-on-surface break-words">
+                        {view.page}
+                      </td>
+                      <td className="py-3 pr-4 text-on-surface-variant">
+                        {view.country}
+                      </td>
+                      <td className="py-3 pr-4 text-on-surface-variant">
+                        {view.city}
+                      </td>
+                      <td className="py-3 pr-4 max-w-[140px] truncate text-on-surface-variant">
+                        {view.isp}
+                      </td>
+                      <td className="py-3 pr-4 max-w-[160px] truncate text-on-surface-variant">
+                        {view.referrer ? formatReferrer(view.referrer) : "Direct"}
+                      </td>
+                      <td className="py-3 text-on-surface-variant">
+                        {formatDate(view.timestamp)}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td className="py-6 text-on-surface-variant" colSpan={6}>
+                      No page views recorded yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-5 md:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -287,9 +449,9 @@ export default function AdminDashboard() {
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
-            <MiniStat label="Avg words" value={String(analytics.averageWords)} />
-            <MiniStat label="Top topic" value={analytics.topTopic} />
-            <MiniStat label="Recent" value={analytics.mostRecent} />
+            <MiniStat label="Avg words" value={String(chatAnalytics.averageWords)} />
+            <MiniStat label="Top topic" value={chatAnalytics.topTopic} />
+            <MiniStat label="Recent" value={chatAnalytics.mostRecent} />
           </div>
         </div>
 
@@ -311,7 +473,7 @@ export default function AdminDashboard() {
                     key={String(chat.id ?? index)}
                     className="border-b border-outline-variant/30 align-top"
                   >
-                    <td className="max-w-xs py-4 pr-4 text-on-surface">
+                    <td className="max-w-xs py-4 pr-4 text-on-surface break-words">
                       {chat.question ?? "(missing question)"}
                     </td>
                     <td className="py-4 pr-4 text-on-surface-variant">
@@ -325,7 +487,7 @@ export default function AdminDashboard() {
                         chat.created_at ?? chat.createdAt ?? chat.timestamp,
                       )}
                     </td>
-                    <td className="max-w-sm py-4 text-on-surface-variant">
+                    <td className="max-w-sm py-4 text-on-surface-variant break-words">
                       {truncate(chat.answer ?? "", 140)}
                     </td>
                   </tr>
@@ -368,7 +530,7 @@ export default function AdminDashboard() {
                     )}
                   </span>
                 </div>
-                <p className="mt-4 text-body-md text-on-surface">
+                <p className="mt-4 text-body-md text-on-surface break-words">
                   {message.message ?? ""}
                 </p>
               </article>
@@ -430,7 +592,7 @@ function MetricCard({
           {icon}
         </span>
       </div>
-      <p className="mt-4 text-2xl font-semibold text-primary">{value}</p>
+      <p className="mt-4 text-2xl font-semibold text-primary break-words">{value}</p>
       <p className="mt-1 text-sm text-on-surface-variant">{detail}</p>
     </article>
   );
@@ -542,4 +704,19 @@ function formatDate(value?: string) {
 function truncate(value: string, maxLength: number) {
   if (!value) return "";
   return value.length > maxLength ? `${value.slice(0, maxLength - 1)}...` : value;
+}
+
+function formatPagePath(page?: string) {
+  if (!page) return "None";
+  if (page === "/") return "Home (/)";
+  return page;
+}
+
+function formatReferrer(url: string) {
+  try {
+    const u = new URL(url);
+    return u.hostname;
+  } catch {
+    return url.slice(0, 60);
+  }
 }

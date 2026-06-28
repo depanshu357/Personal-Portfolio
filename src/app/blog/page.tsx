@@ -22,7 +22,7 @@ export default function BlogPage() {
           <div className="grid grid-cols-12 gap-gutter">
             <div className="col-span-12 lg:col-span-8 lg:col-start-2">
               <SectionEyebrow className="mb-5">Words & Notes</SectionEyebrow>
-              <h1 className="font-serif text-h1 text-primary mt-5 mb-6">
+              <h1 className="font-serif text-h1 text-primary mt-5 mb-6 break-words">
                 Field Notes
               </h1>
               <p className="text-body-lg text-on-surface-variant max-w-2xl">

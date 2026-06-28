@@ -36,7 +36,7 @@ export default async function BlogPost({
   if (!post) notFound();
 
   return (
-    <article className="max-w-3xl mx-auto">
+    <article className="max-w-3xl mx-auto break-words">
       <Link
         href="/blog"
         className="inline-flex items-center gap-2 text-label-caps font-bold tracking-[0.1em] text-on-surface-variant hover:text-primary uppercase mb-12 transition-colors"
