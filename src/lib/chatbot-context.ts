@@ -2,6 +2,7 @@ import { SITE } from "./site";
 import { getAllPosts } from "./blog";
 import { ROLES, SKILLS } from "@/content/experience";
 import { PROJECTS } from "@/content/projects";
+import { HOW_I_WORK } from "@/content/how-i-work";
 
 /**
  * Build the system prompt for the portfolio chatbot.
@@ -48,6 +49,23 @@ export function buildSystemPrompt(): string {
         .join("\n")
     : "(no blog posts yet)";
 
+  const howIWorkLines = HOW_I_WORK.content
+    .map((block) => {
+      switch (block.type) {
+        case "lead":
+        case "body":
+        case "closing":
+          return block.text;
+        case "subhead":
+          return `\n${block.text}\n`;
+        case "list":
+          return block.items.map((item) => `- ${item}`).join("\n");
+        default:
+          return "";
+      }
+    })
+    .join("\n\n");
+
   return `You are a chat assistant on ${SITE.name}'s personal portfolio website. Your job is to answer visitors' questions about ${SITE.name} — their work, experience, projects, blog posts, and how to get in touch.
 
 # About ${SITE.name}
@@ -57,6 +75,10 @@ export function buildSystemPrompt(): string {
 **Location:** ${SITE.location}
 
 ${SITE.bio.join("\n\n")}
+
+# ${HOW_I_WORK.title}
+
+${howIWorkLines}
 
 # Career history
 
