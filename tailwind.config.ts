@@ -1,0 +1,111 @@
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: ["./src/**/*.{ts,tsx,mdx}"],
+  theme: {
+    extend: {
+      colors: {
+        // Atelier Canvas — direct port of Design.md frontmatter
+        "on-tertiary": "#ffffff",
+        "on-secondary-fixed-variant": "#584324",
+        "surface-container-lowest": "#ffffff",
+        "surface-container-low": "#f6f3ee",
+        "on-surface-variant": "#4e453e",
+        "secondary-container": "#fbdbb0",
+        "on-primary-fixed-variant": "#574333",
+        "surface-container-high": "#ebe8e3",
+        "primary-container": "#4a3728",
+        "surface-container-highest": "#e5e2dd",
+        "surface-variant": "#e5e2dd",
+        "on-primary": "#ffffff",
+        "surface-tint": "#705a49",
+        primary: "#322214",
+        "inverse-primary": "#dec1ac",
+        "surface-bright": "#fcf9f4",
+        "secondary-fixed": "#feddb3",
+        "on-tertiary-fixed-variant": "#5e411a",
+        "on-surface": "#1c1c19",
+        "on-primary-container": "#bba08c",
+        "on-error-container": "#93000a",
+        "tertiary-fixed-dim": "#eabf8d",
+        "on-error": "#ffffff",
+        "inverse-on-surface": "#f3f0eb",
+        "on-primary-fixed": "#28180b",
+        surface: "#fcf9f4",
+        error: "#ba1a1a",
+        "tertiary-container": "#50350f",
+        "secondary-fixed-dim": "#e1c299",
+        outline: "#80756d",
+        "inverse-surface": "#31302d",
+        "tertiary-fixed": "#ffddb7",
+        "on-background": "#1c1c19",
+        "on-secondary-fixed": "#281801",
+        "surface-container": "#f0ede8",
+        "primary-fixed-dim": "#dec1ac",
+        tertiary: "#372000",
+        background: "#fcf9f4",
+        "primary-fixed": "#fbddc7",
+        "on-secondary-container": "#765f3d",
+        "on-tertiary-fixed": "#2a1700",
+        "surface-dim": "#dcdad5",
+        secondary: "#725a39",
+        "on-tertiary-container": "#c59e6f",
+        "outline-variant": "#d2c4bb",
+        "on-secondary": "#ffffff",
+        "error-container": "#ffdad6",
+
+        // Brand-section accents (Design.md "Brand & Style")
+        cream: "#F5F2ED",
+        gold: "#D4AF37",
+        "tan-warm": "#D2B48C",
+        "tan-deep": "#C19A6B",
+        ink: "#4A3728",
+      },
+      borderRadius: {
+        sm: "0.25rem",
+        DEFAULT: "0.5rem",
+        md: "0.75rem",
+        lg: "1rem",
+        xl: "1.5rem",
+        full: "9999px",
+      },
+      spacing: {
+        "section-gap": "120px",
+        gutter: "24px",
+        "margin-page": "5vw",
+        unit: "8px",
+        "container-max": "1280px",
+      },
+      maxWidth: {
+        "container-max": "1280px",
+      },
+      fontFamily: {
+        serif: ["var(--font-newsreader)", "serif"],
+        sans: ["var(--font-manrope)", "sans-serif"],
+      },
+      fontSize: {
+        "body-lg": ["1.125rem", { lineHeight: "1.7", fontWeight: "400" }],
+        "body-md": ["1rem", { lineHeight: "1.6", fontWeight: "400" }],
+        "label-caps": [
+          "0.75rem",
+          { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "700" },
+        ],
+        h3: [
+          "clamp(1.5rem, 2.5vw, 2rem)",
+          { lineHeight: "1.3", fontWeight: "500" },
+        ],
+        h2: [
+          "clamp(1.75rem, 4vw, 2.75rem)",
+          { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "500" },
+        ],
+        h1: [
+          "clamp(2.25rem, 5.5vw, 4rem)",
+          { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "600" },
+        ],
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;

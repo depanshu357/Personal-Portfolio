@@ -1,0 +1,656 @@
+---
+title: Authentication & Authorization
+date: 2026-06-10
+excerpt: Things we use every day on the internet, but rarely think about deeply.
+cover: /blog/authentication-and-authorization.png
+tags: [authentication, authorization, security]
+---
+
+The world of the internet is guarded by authentication and authorization at every level. Whether it is web protocols, APIs, or wireless data transfers, these concepts are everywhere.
+
+I want to explain authentication first and then authorization because both are complex at the core, but nobody cares as much anymore. They have become so standard that there are entire SaaS products whose only job is to handle this headache for us.
+
+## Authentication
+
+### How does it work?
+
+At first glance, authentication looks simple:
+
+```text
+User arrives → provides credentials → server verifies → access granted
+```
+
+Sounds easy, right?
+
+The reality is that we forgot the why and how behind every step, which is cruel because authentication keeps evolving just to keep users secure.
+
+In this article, I am going to focus on **stateless authentication** instead of session-based authentication, because I hate sessions.
+
+### Storing passwords
+
+When a user signs up, their password should never be stored directly in the database.
+
+Instead, it is hashed using algorithms such as:
+
+* bcrypt
+* Argon2
+* scrypt
+
+The resulting hash is stored in the database.
+
+### Why hash passwords?
+
+Imagine your database gets leaked.
+
+If passwords are stored in plain text, you are in God's hands. And God is probably busy.
+
+Hashing protects against this because hashing is designed to be a one-way operation.
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 720 220"
+    role="img"
+    aria-label="Password hashing diagram showing a password being transformed into a stored hash."
+    className="min-w-[560px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="hash-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M245 110 H475" markerEnd="url(#hash-arrow)" />
+    </g>
+
+    <g>
+      <rect x="60" y="65" width="185" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="152" y="103" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Password"}</text>
+      <text x="152" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"MySuperSecretPassword"}</text>
+    </g>
+
+    <g>
+      <rect x="475" y="65" width="185" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="568" y="103" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Stored Hash"}</text>
+      <text x="568" y="130" textAnchor="middle" fill="#4e453e" fontSize="14">{"$2b$12$..."}</text>
+    </g>
+
+    <text x="360" y="88" textAnchor="middle" fill="#4e453e" fontSize="14">{"one-way hashing"}</text>
+  </svg>
+</div>
+
+You can generate a hash from a password, but you cannot directly reverse a hash back into the original password.
+
+Attackers are left with only one realistic option:
+
+* Dictionary attacks
+* Brute force attacks
+
+Modern hashing algorithms are intentionally slow, so even with very fast machines, brute forcing good passwords becomes painfully expensive.
+
+### Salting
+
+Before hashing, a random value called a **salt** is added.
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 760 260"
+    role="img"
+    aria-label="Password salting diagram showing password and salt combining into a unique hash."
+    className="min-w-[620px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="salt-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M250 82 C340 82 390 118 500 130" markerEnd="url(#salt-arrow)" />
+      <path d="M250 178 C340 178 390 142 500 130" markerEnd="url(#salt-arrow)" />
+    </g>
+
+    <g>
+      <rect x="60" y="40" width="190" height="84" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="155" y="75" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Password"}</text>
+      <text x="155" y="101" textAnchor="middle" fill="#4e453e" fontSize="14">{"password123"}</text>
+    </g>
+
+    <g>
+      <rect x="60" y="136" width="190" height="84" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="155" y="171" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Salt"}</text>
+      <text x="155" y="197" textAnchor="middle" fill="#4e453e" fontSize="14">{"random_salt"}</text>
+    </g>
+
+    <g>
+      <rect x="500" y="85" width="200" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="600" y="123" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Unique Hash"}</text>
+      <text x="600" y="149" textAnchor="middle" fill="#4e453e" fontSize="14">{"different for every salt"}</text>
+    </g>
+  </svg>
+</div>
+
+This means:
+
+* Two users with the same password get different hashes.
+* Precomputed lookup tables become ineffective.
+* Attackers can't compare hashes directly.
+
+So even if two people use the same terrible password, the stored hashes will not look the same. Small mercy for bad password decisions.
+
+### Login flow
+
+When a user logs in:
+
+1. The server fetches the stored hash.
+2. The entered password is hashed again.
+3. The hashes are compared.
+4. If they match, the user is authenticated.
+
+Okay, but should this password hashing and database lookup happen on every request?
+
+Nope. That would be an expensive way to hurt yourself.
+
+That's where JWTs come in.
+
+## JSON Web Tokens (JWT)
+
+A JWT is a token produced by the server and sent to the client.
+
+The client stores it and sends it with future requests, so the server can authenticate the user without going back to the database every single time.
+
+A JWT consists of three parts:
+
+```text
+header.payload.signature
+```
+
+### Header
+
+Contains information about how the token is signed, basically the algorithm and token type:
+
+```json
+{
+  "alg": "HS256",
+  "typ": "JWT"
+}
+```
+
+### Payload
+
+Contains user information that is useful regularly, like the user id, email, role, and expiration time:
+
+```json
+{
+  "id": 42,
+  "email": "user@example.com",
+  "role": "user",
+  "exp": 1746760000
+}
+```
+
+### Signature
+
+Generated using the header, payload, and a secret key that only the server knows:
+
+```text
+HMAC(
+  base64(header) + "." + base64(payload),
+  secret_key
+)
+```
+
+That secret key is the important part. It exists only on the server, not inside your browser, not inside the app bundle, not inside a random `.env.example` file that somebody accidentally pushed at 2 AM.
+
+### Request flow
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 920 430"
+    role="img"
+    aria-label="JWT request flow diagram showing login, token return, bearer token request, signature verification, and valid or invalid responses."
+    className="min-w-[780px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="jwt-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M140 110 H745" markerEnd="url(#jwt-arrow)" />
+      <path d="M745 165 H460" markerEnd="url(#jwt-arrow)" />
+      <path d="M460 225 H745" markerEnd="url(#jwt-arrow)" />
+      <path d="M745 255 C825 255 825 315 745 315" markerEnd="url(#jwt-arrow)" />
+      <path d="M745 345 H460" markerEnd="url(#jwt-arrow)" />
+    </g>
+
+    <g stroke="#d2c4bb" strokeDasharray="6 8">
+      <path d="M140 80 V380" />
+      <path d="M460 80 V380" />
+      <path d="M745 80 V380" />
+    </g>
+
+    <g>
+      <rect x="75" y="35" width="130" height="58" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="140" y="70" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"User"}</text>
+    </g>
+
+    <g>
+      <rect x="395" y="35" width="130" height="58" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="460" y="70" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Client"}</text>
+    </g>
+
+    <g>
+      <rect x="680" y="35" width="130" height="58" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="745" y="70" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Server"}</text>
+    </g>
+
+    <text x="445" y="102" textAnchor="middle" fill="#4e453e" fontSize="14">{"Login"}</text>
+    <text x="602" y="157" textAnchor="middle" fill="#4e453e" fontSize="14">{"JWT"}</text>
+    <text x="605" y="217" textAnchor="middle" fill="#4e453e" fontSize="14">{"Request + Bearer token"}</text>
+    <text x="792" y="286" textAnchor="start" fill="#4e453e" fontSize="14">{"Verify signature"}</text>
+    <text x="602" y="337" textAnchor="middle" fill="#4e453e" fontSize="14">{"Response or 401"}</text>
+  </svg>
+</div>
+
+The user now sends the token as a Bearer token with future requests.
+
+The server does **not** need to query the database to validate the JWT.
+
+Instead:
+
+1. Read header and payload.
+2. Recompute signature.
+3. Compare signatures.
+
+If they match, the token is valid.
+
+If they don't match, the token was modified, expired, or is simply invalid. Server says no, and your fake admin dreams die there.
+
+### Refresh tokens
+
+Access tokens are intentionally short-lived.
+
+What happens when one expires while the user is still active?
+
+A refresh token solves this problem.
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 760 330"
+    role="img"
+    aria-label="Refresh token flow diagram showing client sending an expired access token and refresh token to receive new tokens."
+    className="min-w-[620px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="refresh-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M165 120 H595" markerEnd="url(#refresh-arrow)" />
+      <path d="M165 180 H595" markerEnd="url(#refresh-arrow)" />
+      <path d="M595 240 H165" markerEnd="url(#refresh-arrow)" />
+      <path d="M595 285 H165" markerEnd="url(#refresh-arrow)" />
+    </g>
+
+    <g stroke="#d2c4bb" strokeDasharray="6 8">
+      <path d="M165 90 V305" />
+      <path d="M595 90 V305" />
+    </g>
+
+    <g>
+      <rect x="95" y="35" width="140" height="58" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="165" y="70" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Client"}</text>
+    </g>
+
+    <g>
+      <rect x="525" y="35" width="140" height="58" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="595" y="70" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Server"}</text>
+    </g>
+
+    <text x="380" y="112" textAnchor="middle" fill="#4e453e" fontSize="14">{"Expired access token"}</text>
+    <text x="380" y="172" textAnchor="middle" fill="#4e453e" fontSize="14">{"Refresh token"}</text>
+    <text x="380" y="232" textAnchor="middle" fill="#4e453e" fontSize="14">{"New access token"}</text>
+    <text x="380" y="277" textAnchor="middle" fill="#4e453e" fontSize="14">{"New refresh token"}</text>
+  </svg>
+</div>
+
+Refresh tokens:
+
+* Have longer lifetimes.
+* Are usually stored in a database.
+* Are randomly generated.
+* Can be revoked if needed.
+
+This allows users to stay logged in without repeatedly entering credentials. The access token can expire quickly, while the refresh token quietly helps generate a new one when needed.
+
+### Why is it called stateless authentication?
+
+Traditional sessions require the server to store state for every logged-in user.
+
+JWT authentication works differently.
+
+The token itself contains the information required for validation.
+
+```text
+Server A
+Server B
+Server C
+
+All can validate the same JWT
+```
+
+Any server instance that knows the signing key can validate the token.
+
+No shared session store is required.
+
+That is the whole stateless magic. No "where is this user's session stored?" drama. Any shared machine in your server fleet can validate the same token.
+
+### Should you build authentication yourself?
+
+Please don't.
+
+Use:
+
+* Better Auth
+* Clerk
+* Auth.js
+* Lucia
+* Supabase Auth
+* Firebase Auth
+
+Don't be a fool and build all of this from scratch just because you watched one security video at midnight.
+
+Authentication sounds simple until you encounter:
+
+* Password resets
+* Email verification
+* OTP verification
+* MFA / 2FA
+* Device management
+* Session revocation
+* OAuth providers
+
+These systems have already solved these problems and are trusted by way more people than your freshly written `auth.ts` file.
+
+## Authorization
+
+As the devil speaks for itself, authorization becomes more complex as the system grows. Authentication answers:
+
+> Who are you?
+
+Authorization answers:
+
+> What are you allowed to do?
+
+Why do we need authorization? So your normal user cannot casually open an admin dashboard full of client details and destructive buttons.
+
+For example:
+
+* Users should not access admin dashboards.
+* Customers should not modify other customers' data.
+* Employees should only access resources they are permitted to see.
+
+### Role-Based Access Control (RBAC)
+
+The simplest authorization model is RBAC.
+
+Roles define permissions.
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 760 320"
+    role="img"
+    aria-label="Role based access control diagram showing admin permissions and user permissions."
+    className="min-w-[620px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="rbac-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M220 95 C315 95 355 70 445 70" markerEnd="url(#rbac-arrow)" />
+      <path d="M220 95 H445" markerEnd="url(#rbac-arrow)" />
+      <path d="M220 95 C315 95 355 120 445 120" markerEnd="url(#rbac-arrow)" />
+      <path d="M220 225 C330 225 350 70 445 70" markerEnd="url(#rbac-arrow)" />
+    </g>
+
+    <g>
+      <rect x="70" y="55" width="150" height="80" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="145" y="103" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Admin"}</text>
+    </g>
+
+    <g>
+      <rect x="70" y="185" width="150" height="80" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="145" y="233" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"User"}</text>
+    </g>
+
+    <g>
+      <rect x="445" y="35" width="150" height="52" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="520" y="68" textAnchor="middle" fill="#322214" fontSize="16" fontWeight="700">{"Read"}</text>
+      <rect x="445" y="94" width="150" height="52" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="520" y="127" textAnchor="middle" fill="#322214" fontSize="16" fontWeight="700">{"Write"}</text>
+      <rect x="445" y="153" width="150" height="52" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="520" y="186" textAnchor="middle" fill="#322214" fontSize="16" fontWeight="700">{"Delete"}</text>
+    </g>
+
+    <text x="382" y="285" textAnchor="middle" fill="#4e453e" fontSize="14">{"roles point to fixed permissions"}</text>
+  </svg>
+</div>
+
+JWT payload:
+
+```json
+{
+  "role": "admin"
+}
+```
+
+The server checks the role before executing an operation.
+
+### What if someone changes their role?
+
+Suppose a user changes:
+
+```json
+{
+  "role": "user"
+}
+```
+
+to
+
+```json
+{
+  "role": "admin"
+}
+```
+
+The JWT signature becomes invalid.
+
+Since the payload changed, the signature verification fails.
+
+The server rejects the request. Nice try.
+
+### Attribute-Based Access Control (ABAC)
+
+RBAC works well for many SaaS applications.
+
+But these are still simple systems with predefined rules for each role. What if every user needs very specific access?
+
+Examples:
+
+* Read only
+* Write only
+* Delete only
+* Read + Write
+
+That is when Attribute-Based Access Control comes into the picture.
+
+Instead of only storing a role, permissions are attached directly to the user.
+
+```json
+{
+  "permissions": [
+    "user:read",
+    "user:write"
+  ]
+}
+```
+
+Before executing an action, the server checks whether the required permission exists.
+
+```text
+Required Permission:
+"user:delete"
+
+User Permissions:
+["user:read", "user:write"]
+
+Result:
+Denied
+```
+
+### Resource ownership
+
+This is where authorization gets dirty.
+
+Consider a document editor.
+
+Questions become:
+
+* Can this user edit this document?
+* Can they view it?
+* Can they share it?
+* Is the document public?
+
+JWTs alone are no longer enough.
+
+For each operation, the server usually needs to query the database and check whether this user has access to this particular resource.
+
+<div className="my-10 overflow-x-auto rounded-md border border-outline-variant/40 bg-surface-container-low p-5">
+  <svg
+    viewBox="0 0 920 260"
+    role="img"
+    aria-label="Resource ownership diagram showing user request going through server, database, ownership check, and allow or deny result."
+    className="min-w-[780px] w-full h-auto"
+  >
+    <defs>
+      <marker
+        id="ownership-arrow"
+        markerWidth="10"
+        markerHeight="10"
+        refX="8"
+        refY="3"
+        orient="auto"
+        markerUnits="strokeWidth"
+      >
+        <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+      </marker>
+    </defs>
+
+    <g fill="none" stroke="currentColor" strokeWidth="2" className="text-on-surface-variant">
+      <path d="M145 130 H260" markerEnd="url(#ownership-arrow)" />
+      <path d="M390 130 H505" markerEnd="url(#ownership-arrow)" />
+      <path d="M635 130 H750" markerEnd="url(#ownership-arrow)" />
+    </g>
+
+    <g>
+      <rect x="35" y="85" width="110" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="90" y="137" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"User"}</text>
+    </g>
+
+    <g>
+      <rect x="260" y="85" width="130" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="325" y="137" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Server"}</text>
+    </g>
+
+    <g>
+      <rect x="505" y="85" width="130" height="90" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="570" y="126" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Database"}</text>
+      <text x="570" y="150" textAnchor="middle" fill="#4e453e" fontSize="14">{"resource rules"}</text>
+    </g>
+
+    <g>
+      <rect x="750" y="65" width="135" height="130" rx="8" fill="#fcf9f4" stroke="#d2c4bb" />
+      <text x="818" y="109" textAnchor="middle" fill="#322214" fontSize="18" fontWeight="700">{"Ownership"}</text>
+      <text x="818" y="134" textAnchor="middle" fill="#4e453e" fontSize="14">{"check"}</text>
+      <text x="818" y="164" textAnchor="middle" fill="#4e453e" fontSize="14">{"allow / deny"}</text>
+    </g>
+
+    <text x="460" y="225" textAnchor="middle" fill="#4e453e" fontSize="14">{"resource-specific authorization usually needs a database lookup"}</text>
+  </svg>
+</div>
+
+This sounds heavy, and sometimes it is, but at that point the system is already complex enough that this cost is part of the deal.
+
+## The Moral of the Story
+
+Authentication and authorization are concepts every developer uses but very few fully understand.
+
+For authentication:
+
+* Use open source libraries.
+* Use trusted SaaS providers.
+* Don't reinvent the wheel again.
+
+For authorization:
+
+* You'll almost certainly need custom business logic.
+* RBAC works for many applications.
+* ABAC becomes useful as complexity grows.
+
+Most companies outsource a big chunk of authentication anyway. Google two-factor authentication is popular for a reason. Authorization, though, is usually very particular to the product and needs to live properly on the backend.
+
+But it is still good to have the theoretical knowledge of what is happening under the hood. It helps you debug issues, design systems correctly, and appreciate the amount of work hidden behind a simple "Login" button.
+
+And if you ever find a valid JWT sitting in someone's browser storage, remember:
+
+> Possession of a valid token often means possession of that user's identity, at least until the token expires.
+
+So next time you see some token in your friend's browser, you technically know what it can do now. Please don't steal it. But yes, that is exactly why protecting tokens matters.
