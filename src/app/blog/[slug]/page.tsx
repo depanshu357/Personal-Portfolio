@@ -89,6 +89,9 @@ export default async function BlogPost({
           source={post.source}
           components={mdxComponents}
           options={{
+            // Repository-owned posts use JSX expressions for their SVG diagrams.
+            blockJS: false,
+            blockDangerousJS: true,
             mdxOptions: {
               rehypePlugins: [
                 rehypeSlug,

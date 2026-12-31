@@ -4,7 +4,6 @@ import "./globals.css";
 import PaperTexture from "@/components/PaperTexture";
 import TopNavBar from "@/components/TopNavBar";
 import Footer from "@/components/Footer";
-import Chatbot from "@/components/Chatbot";
 import { SITE } from "@/lib/site";
 
 const newsreader = Newsreader({
@@ -50,26 +49,6 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
-        <Chatbot />
-        {/* Page-view tracking for self-hosted analytics */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  fetch('/api/analytics/track', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      page: location.pathname,
-                      referrer: document.referrer || null,
-                    }),
-                  });
-                } catch (_) {}
-              })();
-            `,
-          }}
-        />
       </body>
     </html>
   );

@@ -1,6 +1,4 @@
-import AdminDashboard from "@/components/admin/AdminDashboard";
-import AdminLogin from "@/components/admin/AdminLogin";
-import { isAdminAuthenticated, isAdminPasswordConfigured } from "@/lib/admin-auth";
+import { notFound } from "next/navigation";
 
 export const metadata = {
   title: "Admin | Portfolio",
@@ -10,12 +8,6 @@ export const metadata = {
   },
 };
 
-export default async function AdminPage() {
-  const authenticated = await isAdminAuthenticated();
-
-  return authenticated ? (
-    <AdminDashboard />
-  ) : (
-    <AdminLogin configured={isAdminPasswordConfigured()} />
-  );
+export default function AdminPage() {
+  notFound();
 }

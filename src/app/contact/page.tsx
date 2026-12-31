@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Artifact from "@/components/Artifact";
-import ContactForm from "@/components/ContactForm";
 import Reveal from "@/components/Reveal";
 import SectionEyebrow from "@/components/SectionEyebrow";
 import { SITE } from "@/lib/site";
@@ -26,8 +25,8 @@ export default function ContactPage() {
                 Let&apos;s talk
               </h1>
             <p className="text-body-lg text-on-surface-variant max-w-xl mb-8">
-              Have a project, a question, or just want to say hello? Drop a
-              line below and it&apos;ll land in my inbox.
+              Have a project, a question, or just want to say hello? Send me an
+              email or connect with me using the links below.
             </p>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
@@ -76,14 +75,6 @@ export default function ContactPage() {
             </div>
           </div>
         </header>
-      </Reveal>
-
-      <Reveal>
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter">
-          <div className="md:col-span-8 md:col-start-3">
-            <ContactForm />
-          </div>
-        </section>
       </Reveal>
     </>
   );
