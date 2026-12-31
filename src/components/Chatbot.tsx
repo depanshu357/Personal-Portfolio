@@ -58,6 +58,13 @@ export default function Chatbot() {
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Other components (e.g. the hero) open the chat via this event.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("open-chat", onOpen);
+    return () => window.removeEventListener("open-chat", onOpen);
+  }, []);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -151,7 +158,7 @@ export default function Chatbot() {
       {/* Floating launcher */}
       <button
         type="button"
-        aria-label={open ? "Close chat" : "Ask a question about this site"}
+        aria-label={open ? "Close chat" : "Ask my doppelgänger about this site"}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 bg-primary text-on-primary pl-4 pr-5 py-3 rounded-full shadow-[0_10px_30px_-10px_rgba(74,55,40,0.5)] hover:bg-primary-container transition-colors duration-300"
@@ -160,7 +167,7 @@ export default function Chatbot() {
           {open ? "close" : "forum"}
         </span>
         <span className="text-label-caps font-bold tracking-[0.1em] uppercase">
-          {open ? "Close" : "Ask me"}
+          {open ? "Close" : "Ask my doppelgänger"}
         </span>
       </button>
 
@@ -175,10 +182,10 @@ export default function Chatbot() {
           <header className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40 bg-cream">
             <div>
               <p className="text-label-caps font-bold tracking-[0.1em] text-secondary uppercase">
-                Ask me
+                My doppelgänger
               </p>
               <p className="font-serif italic text-ink text-sm mt-0.5">
-                about {SITE.name}
+                answers about {SITE.name}
               </p>
             </div>
             <button
@@ -363,8 +370,8 @@ function Welcome({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div>
       <p className="font-serif italic text-body-lg text-on-surface-variant mb-5 leading-snug">
-        Hi — ask me anything about {SITE.name}&apos;s work, projects, or how to
-        get in touch.
+        Hi — I&apos;m {SITE.name}&apos;s digital doppelgänger. Ask me anything
+        about their work, projects, or how to get in touch.
       </p>
       <div className="flex flex-col gap-2">
         {SUGGESTIONS.map((s) => (

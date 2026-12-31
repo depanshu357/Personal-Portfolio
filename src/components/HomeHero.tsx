@@ -22,6 +22,16 @@ export default function HomeHero({ photoSrc }: Props) {
         <h1 className="font-serif text-h1 text-primary leading-[1.05] mb-6">
           {SITE.name}
         </h1>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("open-chat"))}
+          className="group inline-flex items-center gap-2 font-serif italic text-body-md text-on-surface-variant border-b border-dashed border-outline-variant/70 hover:text-primary hover:border-primary transition-colors duration-300 mb-8 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-base group-hover:animate-pulse">
+            auto_awesome
+          </span>
+          Chat with my AI doppelgänger to know me better
+        </button>
         <p className="font-serif italic text-h3 text-on-surface-variant mb-8">
           {SITE.role}
         </p>

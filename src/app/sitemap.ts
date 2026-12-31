@@ -7,6 +7,7 @@ const staticRoutes = [
   { path: "/blog", priority: 0.8 },
   { path: "/projects", priority: 0.8 },
   { path: "/experience", priority: 0.7 },
+  { path: "/cv", priority: 0.7 },
   { path: "/contact", priority: 0.6 },
 ] as const;
 

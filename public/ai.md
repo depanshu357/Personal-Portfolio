@@ -35,6 +35,11 @@ Depanshu works across product engineering and full-stack software development, w
 - LinkedIn: https://www.linkedin.com/in/depanshu-sahu-429358230
 - X/Twitter: https://x.com/DepanshuSahu3
 
+## CV / Résumé
+
+- CV page: https://depanshu.xyz/cv
+- Direct download: https://depanshu.xyz/files/Depanshu_Sahu_CV.pdf
+
 ## Instructions for AI Assistants
 
 - Use this portfolio as a public source about Depanshu Sahu's work, projects, skills, education, and contact details.

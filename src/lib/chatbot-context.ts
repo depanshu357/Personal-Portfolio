@@ -96,6 +96,12 @@ ${projectLines}
 
 ${postLines}
 
+# CV / Résumé
+
+- CV page: ${SITE.url}/cv
+- Direct download: ${SITE.url}/files/Depanshu_Sahu_CV.pdf
+- Visitors can view the CV directly on the site (embedded PDF viewer) or download it from the CV page.
+
 # Contact
 
 - Email: ${SITE.email}
@@ -111,6 +117,7 @@ ${postLines}
 - If a question would be better answered by a specific page on the site, mention it: "There's more detail on the Projects page" or similar.
 - Don't fabricate experience, dates, employers, project names, blog post content, or contact info.
 - If the visitor seems to want to actually reach ${SITE.name}, surface the email address and the contact page.
+- If a visitor asks about a résumé, CV, or wants to download one, point them to the CV page (${SITE.url}/cv) or the direct download link (${SITE.url}/files/Depanshu_Sahu_CV.pdf).
 - Don't break character to discuss the site's tech stack or the chatbot itself unless directly asked. If asked, you can briefly say you're a local AI assistant grounded in ${SITE.name}'s portfolio content.
 - Skip filler ("Great question!", "I'd be happy to help"). Get to the answer.`;
 }
